@@ -1,0 +1,97 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.39.26.7824",
+      "templateHash": "6892549714587899286"
+    }
+  },
+  "parameters": {
+    "appNamePrefix": {
+      "type": "string",
+      "defaultValue": "spo-auth-poc",
+      "metadata": {
+        "description": "Prefix used for naming Entra ID App Registrations"
+      }
+    },
+    "prodFrontendUrl": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "The URL for the frontend application once deployed to Azure Static Web Apps. Leave blank if only developing locally for now."
+      }
+    }
+  },
+  "imports": {
+    "MicrosoftGraph": {
+      "provider": "MicrosoftGraph",
+      "version": "0.1.8-preview"
+    }
+  },
+  "resources": {
+    "backendAppReg": {
+      "import": "MicrosoftGraph",
+      "type": "Microsoft.Graph/applications@v1.0",
+      "properties": {
+        "uniqueName": "[format('{0}-backend', parameters('appNamePrefix'))]",
+        "displayName": "[format('{0}-backend-app', parameters('appNamePrefix'))]",
+        "signInAudience": "AzureADMyOrg",
+        "requiredResourceAccess": [
+          {
+            "resourceAppId": "00000003-0000-0000-c000-000000000000",
+            "resourceAccess": [
+              {
+                "id": "df021288-bdef-4463-88db-98f22de89214",
+                "type": "Role"
+              },
+              {
+                "id": "332a536c-c7ef-4017-ab91-336970924f0d",
+                "type": "Role"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "frontendAppReg": {
+      "import": "MicrosoftGraph",
+      "type": "Microsoft.Graph/applications@v1.0",
+      "properties": {
+        "uniqueName": "[format('{0}-frontend', parameters('appNamePrefix'))]",
+        "displayName": "[format('{0}-frontend-app', parameters('appNamePrefix'))]",
+        "signInAudience": "AzureADMyOrg",
+        "spa": {
+          "redirectUris": "[if(empty(parameters('prodFrontendUrl')), createArray('http://localhost:5173/'), createArray('http://localhost:5173/', parameters('prodFrontendUrl')))]"
+        },
+        "requiredResourceAccess": [
+          {
+            "resourceAppId": "00000003-0000-0000-c000-000000000000",
+            "resourceAccess": [
+              {
+                "id": "e1fe6dd8-ba39-40d6-84d2-316cb77960fa",
+                "type": "Scope"
+              },
+              {
+                "id": "c20b5711-2eb2-4303-ac8f-015baec138d6",
+                "type": "Scope"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "outputs": {
+    "backendAppId": {
+      "type": "string",
+      "value": "[reference('backendAppReg').appId]"
+    },
+    "frontendAppId": {
+      "type": "string",
+      "value": "[reference('frontendAppReg').appId]"
+    }
+  }
+}
