@@ -1,9 +1,14 @@
 # SPO Auth PoC
 
-This project is a Proof-of-Concept (PoC) for Microsoft Authentication Library (MSAL) authentication using Microsoft Entra ID. It involves two separate applications working together to access SharePoint via the Microsoft Graph API.
+This project is a Proof-of-Concept (PoC) for Microsoft Authentication Library (MSAL) authentication using Microsoft Entra ID. It demonstrates two different authentication flows interacting with Microsoft Graph API and SharePoint:
 
-* **Frontend**: A React (TypeScript/Vite) application utilizing **Delegated Authentication** to allow users to sign in and render a File Explorer UI.
-* **Backend**: A Python (FastAPI) service utilizing **App-Only Authentication** (Daemon flow) to retrieve file metadata from SharePoint securely.
+* **Delegated Authentication (User Context)**: The React frontend authenticates the user via MSAL. The user's access token is passed to the backend, which proxies the request to Microsoft Graph *on behalf of* the user.
+* **App-Only Authentication (Daemon Context)**: The Python backend acquires its own access token using Client Credentials, accessing SharePoint independently of the user's explicit permissions.
+
+## Features
+* **Seamless Authentication**: The frontend utilizes `@azure/msal-react` with built-in auto-redirect templates to natively manage the user's session without manual "Sign In" clicks.
+* **Flow Toggle**: The UI includes a switch allowing you to seamlessly toggle the backend operations between **App-Only Flow** and **Delegated Flow** to demonstrate token proxying via the custom `X-Auth-Mode` header.
+* **File Explorer UI**: A responsive, Fluent UI-based tree-view explorer representing SharePoint Document Libraries and contents.
 
 ---
 
@@ -33,13 +38,13 @@ First, deploy the Entra ID App Registrations to your Azure tenant so you can get
      --parameters appNamePrefix=spo-auth-poc
    ```
 4. Note the output `backendAppId` and `frontendAppId`.
-5. Go to the [Azure Portal](https://portal.azure.com/) -> **Microsoft Entra ID** -> **App registrations** -> `spo-auth-poc-backend-app`. 
+5. Go to the [Azure Portal](https://portal.azure.com/) -> **Microsoft Entra ID** -> **App registrations** -> `spo-auth-poc-backend-app`.
    * Navigate to **Certificates & secrets** and create a new **Client Secret**. Copy the secret value.
    * Navigate to **API Permissions** and grant **Admin Consent** for the `User.Read.All` and `Sites.Read.All` application permissions.
 
 ### Environment Variables (Backend)
 
-The primary `.env` file at the root directory configure the API.
+The primary `.env` file at the root directory configures the API.
 1. Copy the `.env.example` file to `.env`:
    * **Linux/Windows**: `cp .env.example .env`
 2. Update `.env` with the values acquired from Azure:
@@ -143,5 +148,5 @@ az deployment group create \
 
 ### Post-Deployment Configurations
 1. **Frontend App Registration update**: Take the newly deployed Azure Static Web App URL and pass it into the `prodFrontendUrl` parameter of your `app-regs.bicep` deployment to update your Entra ID allowed Redirect URIs.
-2. **Backend App Settings**: Configure the deployed Azure App Service with all your environmental variables (e.g., `ENTRA_CLIENT_SECRET_BACKEND`, `ENTRA_TENANT_ID`, etc.) via the Azure Portal or Azure CLI. 
+2. **Backend App Settings**: Configure the deployed Azure App Service with all your environmental variables (e.g., `ENTRA_CLIENT_SECRET_BACKEND`, `ENTRA_TENANT_ID`, etc.) via the Azure Portal or Azure CLI.
 3. **CI/CD Pipeline**: Setup a GitHub Action or Azure DevOps Pipeline to build and push the backend/frontend code into the newly created App Service and Static Web App.
